@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Premium Co-Host - PropTech Academy</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- jsPDF y html2canvas para la generación de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://npmcdn.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.js"></script>
+
+    <style>
+        /* Fuente Principal */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* bg-gray-100 */
+        }
+        
+        /* Estilos de la Tarjeta Principal */
+        .calculator-container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+        }
+
+        /* Encabezado */
+        .header-bar {
+            background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); /* Azul oscuro/Petróleo */
+            padding: 1.5rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-bar img {
+            height: 40px;
+        }
+        .header-bar h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Estilos de los inputs */
+        .input-group {
+            position: relative;
+            margin-bottom: 1.25rem;
+        }
+        .input-label {
+            display: flex;
+            align-items: center;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #4b5563; /* text-gray-600 */
+            margin-bottom: 0.25rem;
+        }
+        .input-field {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            padding-left: 2.5rem; /* Espacio para el ícono/símbolo */
+            border: 1px solid #d1d5db; /* border-gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6; /* blue-500 */
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        .input-icon {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af; /* text-gray-400 */
+        }
+        .input-unit {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+
+        /* Clases de validación */
+        .input-valid {
+            border-color: #10b981; /* green-500 */
+        }
+        .input-invalid {
+            border-color: #ef4444; /* red-500 */
+        }
+        .error-text {
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 4px;
+        }
+
+        /* Estilo Tooltip */
+        .tooltip-container {
+            position: relative;
+            display: inline-flex;
+            margin-left: 8px;
+            cursor: help;
+        }
+        .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background-color: #1f2937;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.75rem;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+        .tooltip-container:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #1f2937 transparent transparent transparent;
+        }
+
+        /* Estilos para impresión */
+        @media print {
+            body {
+                background-color: #fff !important;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+            }
+            .print-header {
+                display: flex !important;
+                justify-content: space-between;
+                align-items: center;
+                padding-bottom: 20px;
+                border-bottom: 2px solid #e5e7eb;
+            }
+            .print-header img {
+                height: 40px;
+                display: block !important;
+            }
+            .print-header-info {
+                text-align: right;
+            }
+            .print-title {
+                font-size: 24px;
+                font-weight: bold;
+                color: #111827;
+            }
+            .print-subtitle {
+                font-size: 14px;
+                color: #4b5563;
+            }
+            .print-section-title {
+                font-size: 16px;
+                font-weight: 600;
+                color: #111827;
+                border-bottom: 1px solid #ccc;
+                padding-bottom: 4px;
+                margin-top: 20px;
+                margin-bottom: 10px;
+            }
+            .print-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 10px;
+            }
+            .print-table th, .print-table td {
+                border: 1px solid #e5e7eb;
+                padding: 8px;
+                text-align: left;
+            }
+            .print-table th {
+                background-color: #f9fafb;
+                font-weight: 600;
+            }
+            .print-table tr:nth-child(even) {
+                background-color: #f9fafb;
+            }
+            .print-summary-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+            .print-summary-item {
+                background-color: #f9fafb;
+                padding: 10px;
+                border-radius: 8px;
+            }
+            .print-summary-item .label {
+                font-size: 14px;
+                color: #374151;
+            }
+            .print-summary-item .value {
+                font-size: 18px;
+                font-weight: 600;
+                color: #111827;
+            }
+            .print-net-profit {
+                background-color: var(--success-light);
+                border: 1px solid var(--success-green);
+            }
+            .print-net-profit .label {
+                color: var(--success-green);
+                font-size: 16px;
+                font-weight: 700;
+            }
+            .print-net-profit .value {
+                color: var(--success-green);
+                font-size: 22px;
+                font-weight: 800;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100">
+
+    <div id="calculator-app" class="slide-container">
+
+        <!-- Logo y Selector de Divisa (Header) -->
+        <header class="global-header no-print">
+            <div class="logo-container">
+                <!-- LOGO CORREGIDO: Apunta al nombre de archivo que subiste. Asegúrate de que este archivo esté en la misma carpeta que el .html -->
+                <img src="Logo Proptech Academy.jpg" alt="Logo PropTech Academy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" style="max-height: 50px;">
+                <div style="display:none; font-size: 1.5rem; font-weight: 700; color: var(--petroleum-blue);">PropTech Academy</div>
+            </div>
+            
+            <div class="currency-selector">
+                <i class="fa-solid fa-money-bill-transfer" style="color: var(--petroleum-blue);"></i>
+                <label for="currency-select" class="ml-2">Divisa:</label>
+                <select id="currency-select" class="ml-2 p-2 border rounded-lg bg-white text-gray-700 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="USD" data-symbol="$" data-decimals="2">USD (Dólar USA)</option>
+                    <option value="COP" data-symbol="$" data-decimals="0">COP (Peso Colombiano)</option>
+                    <option value="MXN" data-symbol="$" data-decimals="2">MXN (Peso Mexicano)</option>
+                    <option value="ARS" data-symbol="$" data-decimals="2">ARS (Peso Argentino)</option>
+                    <option value="CLP" data-symbol="$" data-decimals="0">CLP (Peso Chileno)</option>
+                    <option value="PEN" data-symbol="S/" data-decimals="2">PEN (Sol Peruano)</option>
+                    <option value="UYU" data-symbol="$U" data-decimals="2">UYU (Peso Uruguayo)</option>
+                    <option value="PYG" data-symbol="₲" data-decimals="0">PYG (Guaraní Paraguayo)</option>
+                    <option value="CRC" data-symbol="₡" data-decimals="2">CRC (Colón Costarricense)</option>
+                    <option value="GTQ" data-symbol="Q" data-decimals="2">GTQ (Quetzal Guatemalteco)</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Título -->
+        <div class="header-bg p-6 rounded-lg text-white text-center shadow-md -mt-10">
+            <span class="bg-white/20 text-white text-xs font-semibold py-1 px-3 rounded-full mb-2 inline-block">HERRAMIENTA PROFESIONAL</span>
+            <h1 class="text-2xl sm:text-3xl font-bold mb-1">Calculadora de Rentabilidad para Co-Hosts</h1>
+            <p class="text-sm font-light text-gray-200">Proyección, costos, porcentajes y utilidad final — todo en un solo lugar.</p>
+        </div>
+
+        <!-- Contenido Principal: Paneles de Inputs y Costos -->
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Columna Izquierda: Inputs -->
+            <div class="space-y-6">
+                <!-- Datos del Inmueble y Mercado -->
+                <div class="premium-card p-6">
+                    <h3 class="section-title text-gray-800">1. Ingresos y Ocupación</h3>
+                    <div class="input-grid">
+                        <div class="relative">
+                            <label for="input-price" class="input-label">Precio por Noche</label>
+                            <span class_symbol="currency-symbol absolute left-3 top-10 text-gray-400">$</span>
+                            <input type="text" id="input-price" data-type="currency" class="input-field" value="150" oninput="validateAndCalculate(this)">
+                            <p class="text-xs mt-1 text-gray-500">Tarifa promedio por noche (ADR).</p>
+                        </div>
+                        <div class="relative">
+                            <label for="input-nights" class="input-label">Noches Ocupadas / Mes</label>
+                            <span class="absolute left-3 top-10 text-gray-400"><i class="fa-solid fa-moon"></i></span>
+                            <input type="text" id="input-nights" data-type="number" class="input-field" value="22" inputmode="numeric">
+                            <p class="text-xs mt-1 text-gray-500">Ej: 21 noches (70% ocupación).</p>
+                        </div>
+                        <div class="relative">
+                            <label for="input-stays" class="input-label">Estancias por Mes</label>
+                            <span class="absolute left-3 top-10 text-gray-400"><i class="fa-solid fa-calendar-check"></i></span>
+                            <input type="text" id="input-stays" data-type="number" class="input-field" value="8" inputmode="numeric">
+                            <p class="text-xs mt-1 text-gray-500">Número de check-ins (afecta costos de limpieza).</p>
+                        </div>
+                        <div class="relative">
+                            <label for="input-platform-fee" class="input-label flex items-center">
+                                % Comisión Plataforma
+                                <span class="tooltip-container ml-1.5">
+                                    <i class="fa-solid fa-circle-info text-gray-400"></i>
+                                    <span class="tooltip">Comisión que cobra Airbnb, Booking, etc. (Usualmente 3% a 15%).</span>
+                                </span>
+                            </label>
+                            <div class="value-wrapper relative">
+                                <input type="text" id="input-platform-fee" data-type="percent" class="input-field" value="3" inputmode="decimal">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Costos Operativos -->
+                <div class="premium-card p-6">
+                    <h3 class="section-title text-gray-800">2. Costos Operativos</h3>
+                    <div class="input-grid">
+                        <div class="relative">
+                            <label for="input-cleaning-cost" class="input-label">Costo Limpieza (por Estancia)</label>
+                            <div class="value-wrapper relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 currency-symbol">$</span>
+                                <input type="text" id="input-cleaning-cost" data-type="currency" class="input-field" value="35" inputmode="decimal">
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <label for="input-supplies" class="input-label">Suministros (Mensual)</label>
+                            <div class="value-wrapper relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 currency-symbol">$</span>
+                                <input type="text" id="input-supplies" data-type="currency" class="input-field" value="100" inputmode="decimal">
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <label for="input-maintenance" class="input-label">Mantenimiento (Mensual)</label>
+                            <div class="value-wrapper relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 currency-symbol">$</span>
+                                <input type="text" id="input-maintenance" contenteditable="true" data-value="75" inputmode="decimal">75</div>
+                            </div>
+                        <div class="relative">
+                            <label for="input-rent" class="input-label">Alquiler/Hipoteca (Mensual)</label>
+                            <div class="value-wrapper relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 currency-symbol">$</span>
+                                <input type="text" id="input-rent" contenteditable="true" data-value="1500" inputmode="decimal">1500</div>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <label for="input-utilities"><i class="fa-solid fa-lightbulb"></i> Servicios (Luz, Agua, Gas, etc)</label>
+                            <div class="value-wrapper relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 currency-symbol">$</span>
+                                <input type="text" id="input-utilities" contenteditable="true" data-value="150" inputmode="decimal">150</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comisión del Co-Host -->
+                <div class="premium-card p-6">
+                    <h3 class="section-title text-gray-800">3. Configuración del Co-Host</h3>
+                    <div class="input-grid grid-cols-1">
+                        <div class="input-field">
+                            <label for="input-cohost-pct"><i class="fa-solid fa-percent"></i>% Comisión Co-Host</label>
+                            <div class="value-wrapper relative">
+                                <div class="value percent" id="input-cohost-pct" contenteditable="true" data-value="20" inputmode="numeric">20</div>
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Columna Derecha: Resultados y Cotización -->
+            <div classs="lg:col-span-1 space-y-8">
+                
+                <!-- Resumen de Resultados (Flujo de Caja) -->
+                <div class="card p-6">
+                    <h2 class="text-xl sm:text-2xl font-semibold text-gray-800 border-b pb-3 mb-4">4. Resumen de Rentabilidad (Mensual)</h2>
+                    
+                    <div class="space-y-3">
+                        
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-sm font-medium text-gray-600">Ingreso Bruto Total</span>
+                            <span id="output-income-bruto" class="text-base font-semibold text-gray-800">$0.00</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-sm font-medium text-red-600">(-) Comisión Plataforma (<span id="pct-platform">3</span>%)</span>
+                            <span id="output-platform-fee" class="text-base font-semibold text-red-600">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-sm font-bold text-gray-700">Ingreso Neto (Tras Plataforma)</span>
+                            <span id="output-income-neto" class="text-base font-bold text-gray-900">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-sm font-medium text-gray-600">Total Limpieza Mensual</span>
+                            <span id="output-cleaning-total" class="text-base font-semibold text-gray-700">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-sm font-medium text-gray-600">Suministros + Mantenimiento</span>
+                            <span id="output-supplies-maintenance" class="text-base font-semibold text-gray-700">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-sm font-medium text-gray-600">Alquiler/Hipoteca</span>
+                            <span id="output-rent" class="text-base font-semibold text-gray-700">$0.00</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-sm font-medium text-gray-600">Servicios (Agua, Luz, etc)</span>
+                            <span id="output-utilities" class="text-base font-semibold text-gray-700">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2 border-b-2 border-gray-900">
+                            <span class="text-sm font-bold text-red-700">COSTOS OPERATIVOS TOTALES</span>
+                            <span id="output-op-costs" classs="text-base font-bold text-red-700">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <span class="text-lg font-bold text-gray-800">Ganancia Bruta (Para repartir)</span>
+                            <span id="output-gross-profit" class="text-lg font-bold text-gray-900">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2">
+                            <span class="text-lg font-bold text-gray-800">Pago al Co-Host (<span id="pct-cohost">20</span>%)</span>
+                            <span id="output-cohost-payment" class="text-xl font-bold text-blue-800">$0.00</span>
+                        </div>
+
+                        <div class="flex justify-between items-center p-4 rounded-lg bg-green-100 border border-green-300">
+                            <span class="text-xl font-bold text-green-800">UTILIDAD NETA DEL HOST</span>
+                            <span id="output-net-profit" class="text-3xl font-extrabold text-green-800">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generador de Cotización Automática -->
+                <div class="premium-card p-6" id="cotizacion-section">
+                    <h2 class="text-2xl font-semibold text-gray-800 border-b pb-3 mb-4">5. Generar Cotización</h2>
+                    <p class="text-gray-600 mb-4">Ingrese los datos del cliente para generar un PDF profesional con la proyección de ingresos.</p>
+
+                    <div class="space-y-4">
+                        <input type="text" id="nombrePropietario" placeholder="Nombre del Propietario" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                        <input type="text" id="nombreInmueble" placeholder="Nombre o Dirección del Inmueble" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                    </div>
+
+                    <div class="mt-6 mb-4">
+                        <label for="variacionOcupacion" class="block text-sm font-medium mb-2 text-gray-700">Seleccione los escenarios de ocupación a incluir:</label>
+                        <div class="flex flex-wrap gap-3">
+                            <div>
+                                <input type="checkbox" id="occ-25" value="0.25" class="form-checkbox h-5 w-5 text-indigo-600" checked>
+                                <label for="occ-25" class="ml-2 text-gray-700">25% (Bajo)</label>
+                            </div>
+                            <div>
+                                <input type="checkbox" id="occ-50" value="0.50" class="form-checkbox h-5 w-5 text-indigo-600" checked>
+                                <label for="occ-50" class="ml-2 text-gray-700">50% (Moderado)</label>
+                            </div>
+                            <div>
+                                <input type="checkbox" id="occ-75" value="0.75" class="form-checkbox h-5 w-5 text-indigo-600" checked>
+                                <label for="occ-75" class="ml-2 text-gray-700">75% (Óptimo)</label>
+                            </div>
+                            <div>
+                                <input type="checkbox" id="occ-90" value="0.90" class="form-checkbox h-5 w-5 text-indigo-600" checked>
+                                <label for="occ-90" class="ml-2 text-gray-700">90% (Alto)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mensaje de notificación -->
+                    <div id="notification-message" class="hidden mt-4 p-3 rounded-lg font-medium text-center"></div>
+
+                    <div class="mt-6 flex flex-col sm:flex-row gap-4">
+                        <button onclick="saveData()" class="w-full sm:w-auto flex-1 px-6 py-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition duration-150 shadow hover:shadow-lg flex items-center justify-center space-x-2">
+                            <i class="fas fa-save"></i>
+                            <span>Guardar Cotización</span>
+                        </button>
+                        <button onclick="generatePDF()" class="w-full sm:w-auto flex-1 px-6 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition duration-150 shadow hover:shadow-lg flex items-center justify-center space-x-2">
+                            <i class="fas fa-file-pdf"></i>
+                            <span>Exportar a PDF</span>
+                        </button>
+                    </div>
+
+                    <div class="mt-6">
+                        <h3 class="section-title text-gray-800">Cotizaciones Guardadas</h3>
+                        <div id="saved-quotes-list" class="space-y-2">
+                            <!-- Las cotizaciones guardadas aparecerán aquí -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="footer">
+            Calculadora Premium Co-Host | Desarrollado para PropTech Academy
+        </div>
+    </div>
+
+    <script>
+        // Objeto de configuración de divisas
+        const CURRENCIES = {
+            'USD': { symbol: 'U$D', decimals: 2, name: 'Dólar Americano' },
+            'COP': { symbol: '$', decimals: 0, name: 'Peso Colombiano' }, 
+            'MXN': { symbol: '$', decimals: 2, name: 'Peso Mexicano' },
+            'ARS': { symbol: '$', decimals: 2, name: 'Peso Argentino' },
+            'CLP': { symbol: '$', decimals: 0, name: 'Peso Chileno' },
+            'PEN': { symbol: 'S/', decimals: 2, name: 'Sol Peruano' },
+            'UYU': { symbol: '$U', decimals: 2, name: 'Peso Uruguayo' },
+            'PYG': { symbol: '₲', decimal: 0, name: 'Guaraní Paraguayo' },
+            'CRC': { symbol: '₡', decimal: 2, name: 'Colón Costarricense' },
+            'GTQ': { symbol: 'Q', decimal: 2, name: 'Quetzal Guatemalteco' },
+        };
+        let currentCurrency = 'USD';
+        
+        // --- UTILIDADES ---
+
+        /**
+         * Formatea un número como moneda según la configuración actual.
+         */
+        function formatCurrency(value, currencyCode) {
+            const { symbol, decimals } = CURRENCIES[currencyCode];
+            const numValue = Number(value);
+            if (isNaN(numValue)) return `${symbol} 0`;
+
+            const formattedValue = new Intl.NumberFormat('es-CO', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals,
+            }).format(numValue);
+            
+            return `${symbol} ${formattedValue}`;
+        }
+
+        /**
+         * Parsea el valor de un campo editable.
+         */
+        function parseValue(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return 0;
+            const value = element.innerText.trim();
+            // Permite decimales, pero elimina cualquier otro caracter no numérico
+            const cleanedValue = value.replace(/[^0-9.]/g, ''); 
+            return parseFloat(cleanedValue) || 0;
+        }
+
+        /**
+         * Mueve el cursor al final de un elemento 'contenteditable'.
+         */
+        function setCursorToEnd(el) {
+            if (typeof window.getSelection != "undefined" && typeof document.createRange != "undefined") {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                range.collapse(false);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            } else if (typeof document.body.createTextRange != "undefined") {
+                const textRange = document.body.createTextRange();
+                textRange.moveToElementText(el);
+                textRange.collapse(false);
+                textRange.select();
+            }
+        }
+
+        /**
+         * Valida el campo y actualiza los cálculos.
+         * Esta es la función principal llamada por los inputs.
+         */
+        function validateAndCalculate(element) {
+            if (element) {
+                normalizeInput(element);
+                setCursorToEnd(element);
+            }
+            calculate();
+        }
+
+        /**
+         * Normaliza y valida el contenido del input.
+         */
+        function normalizeInput(el) {
+            let originalValue = el.textContent;
+            let numericValue = parseFloat(originalValue.replace(/[^0-9.]/g, ''));
+            
+            if (isNaN(numericValue) || numericValue < 0) {
+                numericValue = 0;
+            }
+
+            // Aplicar límites
+            const min = parseFloat(el.getAttribute('min')) || 0;
+            const max = parseFloat(el.getAttribute('max')) || Infinity;
+
+            if (numericValue < min) numericValue = min;
+            if (numericValue > max) numericValue = max;
+
+            // Actualizar el valor en el atributo data-value
+            el.setAttribute('data-value', numericValue);
+            
+            // Actualizar el texto visible (esto es lo que causa el salto si no se maneja bien)
+            if (document.activeElement === el) {
+                // Si el usuario está escribiendo, solo mantenemos el número
+                el.textContent = numericValue;
+            } else {
+                // Si el usuario no está activo, formateamos bonito
+                if (el.classList.contains('currency')) {
+                    el.textContent = numericValue.toLocaleString('es-CO');
+                } else if (el.classList.contains('percent')) {
+                    el.textContent = numericValue;
+                } else {
+                    el.textContent = Math.round(numericValue);
+                }
+            }
+        }
+        
+        /**
+         * Función principal de cálculo
+         */
+        function calculate(nochesOverride = null) {
+            const config = CURRENCIES[currentCurrency];
+            const formatter = new Intl.NumberFormat('es-LA', {
+                minimumFractionDigits: config.decimal,
+                maximumFractionDigits: config.decimal,
+            });
+
+            // 1. Obtener valores de entrada (usando data-value para el cálculo)
+            const precioNoche = parseFloat(document.getElementById('input-price').getAttribute('data-value')) || 0;
+            const nochesOcupadasInput = parseFloat(document.getElementById('input-nights').getAttribute('data-value')) || 0;
+            const estanciasMes = parseFloat(document.getElementById('input-stays').getAttribute('data-value')) || 0;
+            const comisionPlataformaPct = parseFloat(document.getElementById('input-platform-fee').getAttribute('data-value')) || 0;
+            
+            const costoLimpieza = parseFloat(document.getElementById('input-cleaning-cost').getAttribute('data-value')) || 0;
+            const suministros = parseFloat(document.getElementById('input-supplies').getAttribute('data-value')) || 0;
+            const mantenimiento = parseFloat(document.getElementById('input-maintenance').getAttribute('data-value')) || 0;
+            
+            const visitasCoHost = parseFloat(document.getElementById('input-visits').getAttribute('data-value')) || 0;
+            const costoPorVisita = parseFloat(document.getElementById('input-visit-cost').getAttribute('data-value')) || 0;
+
+            const porcentajeCoHost = parseFloat(document.getElementById('input-cohost-pct').getAttribute('data-value')) || 0;
+
+            // Determinar las noches a usar: el override (de la tabla de proyección) o el input del usuario
+            const nochesCalculadas = nochesOverride !== null ? nochesOverride : nochesOcupadasInput;
+
+            // 2. Realizar cálculos
+            const ingresoBruto = precioNoche * nochesCalculadas;
+            const comisionPlataformaValor = ingresoBruto * (comisionPlataformaPct / 100);
+            const ingresoNetoPlataforma = ingresoBruto - comisionPlataformaValor;
+
+            const totalLimpiezaMensual = costoLimpieza * estanciasMes;
+            const totalVisitasCoHost = costoPorVisita * visitasCoHost;
+            
+            // Costos operativos totales (los que paga el Co-Host)
+            const costosOperativosTotales = totalLimpiezaMensual + suministros + mantenimiento + totalVisitasCoHost;
+
+            // Ganancia neta del host
+            const gananciaNetaHost = ingresoNetoPlataforma - costosOperativosTotales;
+            
+            // Pago al co-host (basado en el ingreso bruto)
+            const pagoCoHost = ingresoBruto * (porcentajeCoHost / 100);
+            
+            // 3. Si no es un cálculo para la tabla de proyección, actualizar la UI principal
+            if (nochesOverride === null) {
+                // Actualizar sección de Cálculos (Sección 4)
+                document.getElementById('output-income').textContent = `+ ${formatCurrency(monthlyIncome)}`;
+                document.getElementById('formula-income').textContent = `${formatCurrency(price)}/noche * ${nights} noches`;
+                
+                document.getElementById('output-platform-fee').textContent = `- ${formatCurrency(comisionPlataformaValor)}`;
+                document.getElementById('formula-platform-fee').textContent = `${formatCurrency(monthlyIncome)} * ${comisionPlataformaPct}%`;
+
+                document.getElementById('output-net-income').textContent = formatCurrency(ingresoNetoPlataforma);
+
+                document.getElementById('output-cleaning-cost').textContent = `- ${formatCurrency(totalCleaning)}`;
+                document.getElementById('formula-cleaning').textContent = `${formatCurrency(cleaningCostPerStay)}/estancia * ${stays} estancias`;
+
+                document.getElementById('output-supplies').textContent = `- ${formatCurrency(supplies)}`;
+                document.getElementById('output-maintenance').textContent = `- ${formatCurrency(maintenance)}`;
+                
+                document.getElementById('output-visits').textContent = `- ${formatCurrency(totalVisits)}`;
+                document.getElementById('formula-visits').textContent = `${visits} visitas * ${formatCurrency(visitCost)}/visita`;
+                
+                document.getElementById('output-op-costs').textContent = `- ${formatCurrency(totalOpCostsRaw)}`;
+                document.getElementById('formula-op-costs').textContent = `Limpieza + Suministros + Mantenimiento + Visitas`;
+                
+                document.getElementById('output-cohost-payment').textContent = formatCurrency(cohostPayment);
+                document.getElementById('formula-cohost-payment').textContent = `${formatCurrency(monthlyIncome)} * ${cohostPct}%`;
+                
+                document.getElementById('output-net-profit').textContent = formatCurrency(netProfit);
+                document.getElementById('formula-net-profit').textContent = `Ingreso Bruto - Costos Totales - Comisión CoHost`;
+                
+                // Actualizar Dashboard (Sección 5)
+                const netProfitPct = monthlyIncome > 0 ? (netProfit / monthlyIncome) * 100 : 0;
+                document.getElementById('kpi-net-pct').textContent = formatPercentage(netPct);
+                document.getElementById('kpi-costs-vs-income').textContent = formatPercentage(opCostsVsIncome);
+                document.getElementById('kpi-cohost-pct').textContent = formatPercentage(cohostPct);
+
+                // Actualizar Gráfico Circular (Doughnut Chart)
+                const chartData = [
+                    netProfit > 0 ? netProfit : 0, 
+                    cohostPayment, 
+                    totalOpCostsRaw
+                ];
+                updateDoughnutChart(chartData, ['Utilidad Neta Host', 'Comisión Co-Host', 'Costos Operativos']);
+
+                // Actualizar Gráfico de Barras
+                updateBarChart([monthlyIncome, totalPayments, netProfit]);
+
+                // Actualizar Recomendaciones
+                updateRecommendations(netPct, opCostsVsIncome, cohostPct);
+            }
+            
+            // Devolver los valores calculados para la función de PDF
+            return {
+                nochesCalculadas,
+                ingresoBruto,
+                comisionPlataformaValor,
+                ingresoNetoPlataforma,
+                totalOpCostsRaw,
+                pagoCoHost,
+                netProfit
+            };
+        }
+
+        // --------------------------------------------------------
+        // FUNCIONES DE LOS GRÁFICOS
+        // --------------------------------------------------------
+        
+        let doughnutChart, barChart;
+
+        function initializeCharts() {
+            const doughnutCtx = document.getElementById('chart-doughnut').getContext('2d');
+            doughnutChart = new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Limpieza', 'Suministros', 'Mantenimiento', 'Visitas'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [
+                            '#0e7490', // cyan-700
+                            '#059669', // green-600
+                            '#f59e0b', // amber-500
+                            '#6366f1'  // indigo-500
+                        ],
+                        borderColor: '#f3f4f6',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    let value = context.parsed;
+                                    let sum = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    let percentage = (value / sum * 100).toFixed(1);
+                                    return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const barCtx = document.getElementById('bar-chart').getContext('2d');
+            barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Ingreso Bruto', 'Pagos Totales', 'Utilidad Neta'],
+                    datasets: [{
+                        label: 'Monto',
+                        data: [0, 0, 0],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.7)',  // blue-500
+                            'rgba(239, 68, 68, 0.7)',   // red-500
+                            'rgba(16, 185, 129, 0.7)'  // emerald-500
+                        ],
+                        borderColor: [
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(239, 68, 68, 1)',
+                            'rgba(16, 185, 129, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: function(value, index, values) {
+                                    return formatCurrency(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateDoughnutChart(data, labels) {
+            if (doughnutChart) {
+                doughnutChart.data.labels = labels;
+                doughnutChart.data.datasets[0].data = data;
+                doughnutChart.update();
+            }
+        }
+
+        function updateBarChart(data) {
+            if (barChart) {
+                barChart.data.datasets[0].data = data;
+                barChart.update();
+            }
+        }
+
+        // --------------------------------------------------------
+        // FUNCIÓN DE GENERAR PDF (Punto 3)
+        // --------------------------------------------------------
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'a4');
+            const margin = 15;
+            const pageWidth = doc.internal.pageSize.getWidth();
+            let y = 20; // Posición Y inicial
+
+            // --- 1. TÍTULO ---
+            doc.setFont('Helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.setTextColor(31, 41, 55); // text-gray-800
+            doc.text('Estimación de Rentabilidad para Co-Hosting', pageWidth / 2, y, { align: 'center' });
+            y += 10;
+
+            // --- 2. DATOS DE LA PROPIEDAD ---
+            const propName = document.getElementById('nombreInmueble').value || 'Propiedad No Especificada';
+            const ownerName = document.getElementById('nombrePropietario').value || 'Cliente No Especificado';
+            const propAddress = document.getElementById('direccion').value || 'Dirección no especificada';
+            const date = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+            doc.setFontSize(10);
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Cliente:', margin, y);
+            doc.setFont('Helvetica', 'normal');
+            doc.text(ownerName, margin + 40, y);
+            
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Fecha:', pageWidth - margin - 30, y);
+            doc.setFont('Helvetica', 'normal');
+            doc.text(date, pageWidth - margin, y, { align: 'right' });
+            y += 7;
+
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Propiedad:', margin, y);
+            doc.setFont('Helvetica', 'normal');
+            doc.text(propName, margin + 40, y);
+            y += 7;
+
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Dirección:', margin, y);
+            doc.setFont('Helvetica', 'normal');
+            doc.text(propAddress, margin + 40, y);
+            y += 15;
+
+            // --- 3. PARÁMETROS DE SIMULACIÓN ---
+            doc.setFontSize(12);
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Parámetros de Cálculo', margin, y);
+            y += 8;
+
+            const inputs = getInputValues(); // Recoge todos los valores actuales
+            const currencyConfig = CURRENCIES[currentCurrency];
+            
+            const params = [
+                ['Tarifa Promedio por Noche', `${currencyConfig.symbol} ${parseFloat(inputs.precioNoche).toLocaleString('es-CO', {minimumFractionDigits: config.decimal, maximumFractionDigits: config.decimal})}`],
+                ['Comisión de Plataforma', `${inputs.comisionPlataforma}%`],
+                ['Comisión de Co-Host (sobre ganancia bruta)', `${inputs.porcentajeCoHost}%`],
+                ['Costo Limpieza (por estancia)', `${formatCurrency(inputs.costoLimpieza)}`],
+                ['Suministros (mensual)', `${formatCurrency(inputs.suministrosMensuales)}`],
+                ['Mantenimiento (mensual)', `${formatCurrency(inputs.mantenimientoMensual)}`],
+                ['Costo por Visita (Co-Host)', `${formatCurrency(inputs.costoVisita)}`],
+                ['Visitas del Co-Host (por mes)', `${inputs.visitasCoHost}`]
+            ];
+
+            doc.autoTable({
+                startY: y,
+                head: [['Concepto', 'Valor']],
+                body: params,
+                theme: 'striped',
+                headStyles: { fillColor: [30, 58, 138] }, // Azul Oscuro
+                styles: { fontSize: 9 },
+                columnStyles: { 0: { fontStyle: 'bold' } },
+                margin: { left: margin, right: margin }
+            });
+            
+            y = doc.autoTable.previous.finalY + 10;
+            
+            // --- 4. TABLA DE PROYECCIÓN DE OCUPACIÓN (Punto 3) ---
+            doc.setFontSize(12);
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Proyección de Ganancia Neta Mensual del Propietario', pageWidth / 2, y, { align: 'center' });
+            y += 8;
+
+            const headers = [
+                'Nivel de Ocupación',
+                'Noches / Mes',
+                'Ingreso Bruto',
+                'Costo Plataforma',
+                'Costo Co-Host',
+                'Costos Operativos',
+                'Utilidad Neta (Host)'
+            ];
+            
+            const body = [];
+            const ocupaciones = [0.25, 0.50, 0.75, 0.90]; // 25%, 50%, 75%, 90%
+            const diasMes = 30.44; // Promedio de días en un mes
+
+            for (const pct of ocupaciones) {
+                const noches = Math.round(diasMes * pct);
+                
+                // Usamos la función 'calculate' con el override de noches
+                const r = calcular(noches); 
+
+                body.push([
+                    `${pct * 100}% (Baja)`,
+                    noches,
+                    formatCurrency(r.ingresoBruto),
+                    formatCurrency(r.comisionPlataformaValor * -1),
+                    formatCurrency(r.pagoCoHost * -1),
+                    formatCurrency(r.costoTotalOperacion * -1),
+                    { content: formatCurrency(r.gananciaNetaHost), styles: { fontStyle: 'bold', textColor: r.gananciaNetaHost >= 0 ? [0, 100, 0] : [220, 38, 38] } }
+                ]);
+            }
+            
+            doc.autoTable({
+                startY: y,
+                head: [headers],
+                body: body,
+                theme: 'grid',
+                headStyles: { fillColor: [30, 64, 175] }, // Azul
+                styles: { fontSize: 9, halign: 'right' },
+                columnStyles: { 
+                    0: { halign: 'left', fontStyle: 'bold' },
+                    6: { fontStyle: 'bold' }
+                }
+            });
+
+            y = doc.autoTable.previous.finalY + 15;
+
+            // --- 5. Recomendaciones / Notas ---
+            doc.setFontSize(10);
+            doc.setFont('Helvetica', 'bold');
+            doc.text('Consideraciones Importantes', margin, y);
+            y += 6;
+            doc.setFont('Helvetica', 'normal');
+            doc.setFontSize(9);
+            const text = [
+                '- Todas las cifras son estimaciones basadas en los datos proporcionados.',
+                '- Los costos operativos (suministros, mantenimiento) son fijos mensuales.',
+                '- El costo de limpieza se calcula por estancia. Se asume un promedio de 2.5 noches por estancia para el cálculo en el dashboard, pero en esta tabla se usa el número de estancias que usted proporcionó.',
+                '- La comisión del Co-Host (gestión) se calcula sobre la ganancia bruta (Ingreso Neto Plataforma - Costos Operativos).',
+                '- Esta cotización no incluye impuestos (IVA, Impuestos sobre la Renta) que puedan aplicar.'
+            ];
+            doc.text(text, margin, y);
+            
+            // --- 6. Pie de Página ---
+            const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+            doc.setPage(1); // Asegurarse de que estamos en la primera página para el pie de página
+            doc.setFontSize(9);
+            doc.setTextColor(100);
+            doc.text(`PropTech Academy - www.proptechacademy.co`, pageWidth / 2, pageHeight - 15, { align: 'center' });
+            doc.text(`Generado: ${new Date().toLocaleString('es-CO')}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+
+
+            // Guardar el archivo PDF
+            const fileName = `Proyeccion_${property.replace(/[^a-z0-9]/gi, '_')}.pdf`;
+            doc.save(fileName);
+        }
+
+        // --------------------------------------------------------
+        // EVENT HANDLERS
+        // --------------------------------------------------------
+
+        /**
+         * Inicializa los listeners de los inputs y el selector de divisa.
+         */
+        function initializeListeners() {
+            // 1. Inputs Editables
+            const editableInputs = document.querySelectorAll('.input-field .value');
+            editableInputs.forEach(input => {
+                // Prevenir caracteres no numéricos
+                input.addEventListener('keydown', (e) => {
+                    // Permitir números, punto, backspace, delete, tab, enter y flechas
+                    if (!/[\d.]/.test(e.key) && 
+                        !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(e.key)) {
+                        e.preventDefault();
+                    }
+                    // Prevenir múltiples puntos decimales
+                    if (e.key === '.' && input.textContent.includes('.')) {
+                        e.preventDefault();
+                    }
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        input.blur(); 
+                    }
+                });
+
+                // Normalizar, reposicionar cursor y Recalcular en cada cambio de input
+                input.addEventListener('input', (e) => {
+                    const originalPosition = window.getSelection().anchorOffset;
+                    normalizeInput(e.target);
+                    // Restaura la posición del cursor después de la normalización
+                    try {
+                        const range = document.createRange();
+                        const sel = window.getSelection();
+                        if (el.childNodes.length > 0) {
+                             range.setStart(el.childNodes[0], Math.min(originalPosition, el.textContent.length));
+                             range.collapse(true);
+                             sel.removeAllRanges();
+                             sel.addRange(range);
+                        }
+                    } catch (err) {}
+                    
+                    calculateAll();
+                });
+                
+                // Normalizar al perder el foco (limpia)
+                input.addEventListener('blur', () => {
+                    normalizeInput(input);
+                    calculateAll();
+                });
+            });
+
+            // 2. Selector de Divisas
+            const currencySelect = document.getElementById('currency-select');
+            currencySelect.addEventListener('change', (e) => {
+                currentCurrency = e.target.value;
+                const symbol = CURRENCIES[currentCurrency].symbol;
+                
+                 document.querySelectorAll('.input-field .value.currency').forEach(el => {
+                    el.setAttribute('data-currency-symbol', symbol);
+                });
+                
+                calculateAll();
+            });
+            
+            // 3. Establecer el símbolo inicial para los inputs
+            document.querySelectorAll('.input-field .value.currency').forEach(el => {
+                el.setAttribute('data-currency-symbol', CURRENCIES[currentCurrency].symbol);
+            });
+        }
+
+
+        // --------------------------------------------------------
+        // INICIALIZACIÓN
+        // --------------------------------------------------------
+
+        window.onload = function() {
+            initializeListeners();
+            calculateAll(); // Realizar el cálculo inicial
+        };
+
+    </script>
+</body>
+</html>
